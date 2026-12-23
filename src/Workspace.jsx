@@ -502,7 +502,8 @@ export default function Workspace({ Editor, kind }) {
               </a>
             ))}
           {import.meta.env.HAS_PDF_VIEWER && (
-            <a className="ws-app-link" href="/pdf/" target="_blank" rel="noopener">PDF</a>
+            <a className="ws-app-link" href="/pdf/" target="_blank" rel="noopener"
+              title="PDF, tekst, XML, HL7, FHIR en scans tijdelijk controleren">Documentviewer</a>
           )}
         </nav>
         <button className="ws-local" onClick={() => showStorage()}>

@@ -11,12 +11,15 @@ annotation application's setup, storage, and interaction contract.
 Use `meddeid-curate` to reconcile independent annotation sets and
 `meddeid-subannotate` to add core-PII character segments for evaluation.
 
-## PDF viewer
+## Document viewer
 
-Choose **PDF** in the workspace or open `/pdf/` for temporary document
+Choose **Documentviewer** in the workspace or open `/pdf/` for temporary document
 review. The optional viewer is built and tested independently in
 `meddeid-pdf`. It shares no files or server state with JSONL assignments.
-The standalone Annotate checkout omits the PDF link when the viewer is absent.
+The standalone Annotate checkout omits this link when the viewer is absent.
+With viewer preview 2, open PDF, text, KMEHR, CDA, FHIR, HL7 v2, JSON, CSV,
+PNG, JPEG or TIFF, or paste a message. The viewer exports a reviewed
+image-only PDF. It does not import the source into your annotation workspace.
 
 With both repositories side by side, run the following before starting Annotate:
 
@@ -35,9 +38,9 @@ Production builds copy that same distribution, including the worker, WASM
 and license files, into `dist/pdf/`. To use another build, set
 `MEDDEID_PDF_DIST` to the complete distribution directory. An installed
 `@meddeid/pdf-viewer` npm archive is also supported. The shared viewer
-requires host API 1. To rebuild both sibling projects after a PDF change,
+requires host API 1. To rebuild both sibling projects after a viewer change,
 run `npm run build:pdf` in Annotate. Restart the dev server if enabling
-the PDF entry for the first time.
+the viewer entry for the first time.
 
 For a container including the viewer, build with
 `docker build --build-context pdf_source=../meddeid-pdf --build-arg BUILD_VARIANT=build-with-pdf .`.

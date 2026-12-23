@@ -17,12 +17,31 @@ try {
     assert.equal(response.status, 200);
     assert.ok((await readFile(join(dir, file))).equals(Buffer.from(await response.arrayBuffer())), file);
   }
-  const page = await browser.newPage();
-  await page.goto(url);
+  const workspace = await browser.newPage();
+  workspace.setDefaultTimeout(5000);
+  // The static Vite preview has no workspace API. Keep the fixture local.
+  await workspace.route('**/api/workspace', route => route.fulfill({
+    json: { mode:'workspace', assignments:[] },
+  }));
+  await workspace.goto(new URL('/', url).href);
+  const link = workspace.getByRole('link', {name:'Documentviewer'});
+  assert.equal(await link.getAttribute('href'), '/pdf/');
+  const popup = workspace.waitForEvent('popup');
+  await link.click();
+  const page = await popup;
+  page.setDefaultTimeout(8000);
   await page.locator('.surface').waitFor();
+  await page.locator('input[type=file]').setInputFiles({
+    name:'synthetic.hl7', mimeType:'text/plain', buffer:Buffer.from('MSH|^~\\&|DEMO\rPID|1|TEST\r'),
+  });
+  await page.getByText('HL7 v2').waitFor();
+  await page.getByLabel('Naar onderdeel').selectOption('1');
+  await page.getByLabel('Zoekterm').fill('TEST');
+  await page.getByRole('button', { name:'Markeer alle' }).click();
+  await page.locator('.mask').waitFor();
   await page.getByRole('button', { name: 'Instellingen voor afscherming' }).click();
   assert.equal(await page.locator('dialog input:checked').count(), 15);
-  console.log('Annotate serves the complete shared PDF distribution.');
+  console.log('Annotate opens the shared viewer and reviews a synthetic HL7 message.');
 } finally {
   await browser.close();
   server.httpServer.close();
