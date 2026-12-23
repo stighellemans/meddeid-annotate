@@ -501,7 +501,9 @@ export default function Workspace({ Editor, kind }) {
                 {label}
               </a>
             ))}
-          <a className="ws-app-link" href="/pdf/" target="_blank" rel="noopener">PDF</a>
+          {import.meta.env.HAS_PDF_VIEWER && (
+            <a className="ws-app-link" href="/pdf/" target="_blank" rel="noopener">PDF</a>
+          )}
         </nav>
         <button className="ws-local" onClick={() => showStorage()}>
           <span /> Local workspace <Icon name="folder" size={16} />

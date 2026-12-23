@@ -1,8 +1,23 @@
-FROM node:22-bookworm-slim AS build
+ARG BUILD_VARIANT=build-base
+FROM node:22-bookworm-slim AS build-base
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
+
+FROM build-base AS build-with-pdf
+WORKDIR /meddeid-pdf
+COPY --from=pdf_source /package.json /package-lock.json ./
+RUN npm ci
+COPY --from=pdf_source /src ./src
+COPY --from=pdf_source /contracts/taxonomy.json ./contracts/
+COPY --from=pdf_source /config/label-shortcuts.json ./config/
+COPY --from=pdf_source /LICENSE /NOTICE /index.html /vite.config.js ./
+RUN npm run build
+ENV MEDDEID_PDF_DIST=/meddeid-pdf/dist
+
+FROM ${BUILD_VARIANT} AS build
+WORKDIR /app
 COPY . .
 ARG VITE_WORKSPACE_ANNOTATE_URL
 ARG VITE_WORKSPACE_COMPANION_URL

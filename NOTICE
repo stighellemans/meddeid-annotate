@@ -3,8 +3,3 @@ Copyright 2026 Stig Hellemans and contributors
 
 This application is part of the MedDeID suite and is distributed under the
 GNU Affero General Public License, version 3 only.
-
-The PDF viewer builds with MuPDF.js 1.28.6 (Artifex Software, AGPL-3.0-or-later,
-https://github.com/ArtifexSoftware/mupdf/tree/1.28.6) and pdf-lib 1.17.1
-(MIT, https://github.com/Hopding/pdf-lib/tree/v1.17.1). The glyph-aware box
-interaction is inspired by the author's Veilig met AI extension.

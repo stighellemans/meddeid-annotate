@@ -13,9 +13,35 @@ Use `meddeid-curate` to reconcile independent annotation sets and
 
 ## PDF viewer
 
-Choose **PDF** in the workspace or open [the standalone viewer](pdf/README.md)
-at `/pdf/`. Inspect and label pages in memory, then export a flattened PDF
-after reviewing every page. This workflow is separate from JSONL assignments.
+Choose **PDF** in the workspace or open `/pdf/` for temporary document
+review. The optional viewer is built and tested independently in
+`meddeid-pdf`. It shares no files or server state with JSONL assignments.
+The standalone Annotate checkout omits the PDF link when the viewer is absent.
+
+With both repositories side by side, run the following before starting Annotate:
+
+```sh
+cd ../meddeid-pdf
+npm ci
+npm run build
+cd ../meddeid-annotate
+npm ci
+npm run build
+npm run test:pdf
+```
+
+Vite serves the adjacent `meddeid-pdf/dist` directly during development.
+Production builds copy that same distribution, including the worker, WASM
+and license files, into `dist/pdf/`. To use another build, set
+`MEDDEID_PDF_DIST` to the complete distribution directory. An installed
+`@meddeid/pdf-viewer` npm archive is also supported. The shared viewer
+requires host API 1. To rebuild both sibling projects after a PDF change,
+run `npm run build:pdf` in Annotate. Restart the dev server if enabling
+the PDF entry for the first time.
+
+For a container including the viewer, build with
+`docker build --build-context pdf_source=../meddeid-pdf --build-arg BUILD_VARIANT=build-with-pdf .`.
+The default Docker build works with Annotate alone.
 
 ## Interface preview
 
