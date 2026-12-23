@@ -95,7 +95,34 @@ try {
   await input.setInputFiles({ name: 'broken.pdf', mimeType:'application/pdf', buffer: Buffer.from('not a pdf') });
   await page.getByText(/Openen mislukt/).waitFor();
   assert.deepEqual(errors, []);
-  if (server) assert.deepEqual(sent, []);
+  if (server) {
+    assert.deepEqual(sent, []);
+    let requests = 0;
+    await page.route(url, async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace('id="pdf-viewer"', 'id="pdf-viewer" data-meddeid="/approved/deidentify"');
+      await route.fulfill({ response, body });
+    });
+    await page.route('**/approved/deidentify', async route => {
+      requests++;
+      const { text, ...rest } = route.request().postDataJSON();
+      assert.deepEqual(rest, { metadata: { lang: 'nl-BE' } });
+      assert.ok(text.includes('DEMO-58429'));
+      const begin = text.indexOf('Testaert');
+      await route.fulfill({ json: {
+        spans: [{ begin, end: begin+8, label:'Name:Caregiver', text:'Testaert' }],
+        provenance: { language_profile: { profile_id:'nl-BE' } },
+      } });
+    });
+    await page.reload();
+    page.once('dialog', d => d.dismiss());
+    await click('Voorstellen via MedDeID');
+    assert.equal(requests, 0);
+    page.once('dialog', d => d.accept());
+    await click('Voorstellen via MedDeID');
+    await page.getByText('MedDeID · 5').waitFor();
+    assert.equal(requests, 1);
+  }
   console.log('PDF viewer review, scans, edit invalidation, export and temporary state passed.');
 } finally {
   await browser.close();

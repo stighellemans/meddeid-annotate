@@ -12,7 +12,7 @@ export function sameOriginDetector(path) {
       const response = await fetch(url, {
         method: 'POST', redirect: 'error', cache: 'no-store', mode: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, metadata: { language_profile: 'nl-BE' } }),
+        body: JSON.stringify({ text, metadata: { lang: 'nl-BE' } }),
       });
       if (!response.ok) throw Error();
       const body = await response.json();
