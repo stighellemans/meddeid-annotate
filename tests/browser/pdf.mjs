@@ -29,9 +29,19 @@ try {
   };
   await page.goto(url);
   await page.locator('.surface').waitFor();
-  assert.equal(await page.locator('.item').count(), 4);
+  assert.equal(await page.locator('.item').count(), 7);
+  const settings = () => click('Instellingen voor afscherming');
+  const box = name => page.getByRole('checkbox', { name, exact: true });
+  await settings();
+  assert.equal(await page.locator('dialog input:checked').count(), 15);
+  await click('Geen');
+  assert.equal(await page.locator('dialog input:checked').count(), 0);
+  await page.keyboard.press('d');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.mask.excluded').count(), 0);
   assert.ok(await button('Download PDF').isDisabled());
   const nextType = page.getByLabel('Categorie voor nieuwe markeringen');
+  assert.equal(await nextType.inputValue(), 'Name:Patient');
   await page.keyboard.press('o');
   await page.keyboard.press('f');
   assert.equal(await nextType.inputValue(), 'Organization:Other');
@@ -46,8 +56,8 @@ try {
   assert.equal(await nextType.inputValue(), 'Name:Patient');
   await page.locator('.shortcuts summary').click();
   await click('Tekst');
-  await draw(.578,.311,.578,.311);
-  assert.equal(await page.locator('.item').count(), 5);
+  await draw(.113,.382,.113,.382);
+  assert.equal(await page.locator('.item').count(), 8);
   await page.keyboard.press('z');
   assert.equal(await page.getByLabel('Categorie wijzigen').inputValue(), 'Name:Caregiver');
   await page.keyboard.press('Escape');
@@ -58,7 +68,7 @@ try {
   await click('Opnieuw');
   await page.getByLabel('Zoekterm').fill('Testaert');
   await click('Markeer alle');
-  await page.locator('.item').nth(5).waitFor();
+  await page.locator('.item').nth(8).waitFor();
   await click('Resultaat bekijken');
   await click('Pagina 1 gecontroleerd');
   await click('Naar pagina 2');
@@ -75,6 +85,22 @@ try {
   await click('Ongedaan maken');
   await click('Resultaat');
   await click('Pagina 2 gecontroleerd');
+  // A change affecting only page one must discard only that page's snapshot.
+  await settings();
+  await box('Datum').uncheck();
+  await click('Toepassen');
+  assert.ok(await button('Download PDF').isDisabled());
+  await page.getByText('1 van 2 pagina’s gecontroleerd').waitFor();
+  await click('Naar pagina 1');
+  await page.locator('.mask.excluded').first().waitFor();
+  assert.equal(await page.locator('.mask.excluded').count(), 2);
+  assert.equal(await page.locator('.item').count(), 9);
+  await click('Resultaat');
+  await page.getByText(/Overgeslagen op deze pagina/).waitFor();
+  await click('Pagina 1 gecontroleerd');
+  await settings();
+  await click('Alles');
+  await click('Annuleren');
   const pending = page.waitForEvent('download');
   await click('Download PDF');
   const download = await pending;
@@ -88,12 +114,33 @@ try {
     const bytes = pix.getPixels();
     const sample = (x,y) => bytes[y * pix.getStride() + 3*x];
     assert.equal(i ? sample(70,110) : sample(78,219), 0);
+    if (i === 0) {
+      // The disabled consultation date has both printed ink and background.
+      const area = [];
+      for (let x=322; x<376; x++) for (let y=259; y<265; y++) area.push(sample(x,y));
+      assert.ok(Math.max(...area) > 200 && Math.min(...area) < 80);
+      assert.equal(sample(340,219), 0); // enabled patient ID
+    }
     assert.equal(sample(25,25), 255);
     pix.destroy();
     p.destroy();
   }
   result.destroy();
   if (process.env.PDF_TEST_OUTPUT) await download.saveAs(process.env.PDF_TEST_OUTPUT);
+  await settings();
+  await click('Geen');
+  await click('Toepassen');
+  await click('Pagina 1 gecontroleerd');
+  await click('Naar pagina 2');
+  await page.locator('[aria-label="Pagina 2"]').waitFor();
+  await page.locator('.mask.excluded').waitFor();
+  await click('Resultaat');
+  await click('Pagina 2 gecontroleerd');
+  await page.getByText('Scherm minstens één markering af voor export.').waitFor();
+  assert.ok(await button('Download PDF').isDisabled());
+  await settings();
+  await click('Alles');
+  await click('Toepassen');
   const pdf = await PDFDocument.create();
   pdf.setTitle('FICTIEF-GEHEIM');
   for (let i=0; i<2; i++) pdf.addPage().drawText('FICTIEF-GEHEIM', { x: 65, y: 680 });
@@ -134,12 +181,16 @@ try {
       } });
     });
     await page.reload();
+    await settings();
+    await box('Naam zorgverlener').uncheck();
+    await click('Toepassen');
     page.once('dialog', d => d.dismiss());
     await click('Voorstellen via MedDeID');
     assert.equal(requests, 0);
     page.once('dialog', d => d.accept());
     await click('Voorstellen via MedDeID');
-    await page.getByText('MedDeID · 5').waitFor();
+    await page.locator('.item').filter({ hasText: 'MedDeID ·' }).getByText(/Overgeslagen/).waitFor();
+    assert.equal(await page.locator('.mask.excluded').count(), 2);
     assert.equal(requests, 1);
   }
   console.log('PDF viewer review, scans, edit invalidation, export and temporary state passed.');

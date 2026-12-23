@@ -33,9 +33,16 @@ location and a browser without data-collecting extensions for sensitive work.
   For example, **N** then **Z** labels a caregiver name. A category keeps a
   compatible subtype or selects its first valid subtype. Expand **Sneltoetsen**
   for clickable keys. The bindings come from `config/label-shortcuts.json`.
+- **Afschermen** opens the per-type settings. All 15 types start enabled.
+  Unchecked types keep their editable annotations with dashed outlines, but
+  their marks are skipped when painting the result. Enabled overlapping marks
+  still take precedence. This applies to manual marks, search and suggestions
+  across all pages. The choice lasts for the current tab until reload, including
+  subsequent files. It does not configure detection or change transmitted text.
+  Applying a change discards the reviewed images of affected pages.
 - **Resultaat** displays the actual flattened pixels. Confirm each page.
   Changing any mark invalidates review on all affected pages. Download requires
-  a complete review and at least one mark. Very large documents may exhaust
+  a complete review and at least one enabled mark. Very large documents may exhaust
   browser memory since the reviewed images stay in memory until closing.
 
 `npm run build:pdf` produces `dist/pdf/`, including the worker, WASM and

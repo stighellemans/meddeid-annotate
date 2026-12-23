@@ -14,15 +14,15 @@ function moved(box, [x, y], [u, v], page) {
   return box.map((n, i) => n + (i % 2 ? dy : dx));
 }
 
-export default function Page({ page, marks, mode, zoom, selected, select, update, add, canvas, colors }) {
+export default function Page({ page, marks, enabled, mode, zoom, selected, select, update, add, canvas, colors }) {
   const drag = useRef(null);
   const [draft, setDraft] = useState(null);
   const preview = mode === 'preview';
   useLayoutEffect(() => {
     const ctx = canvas.current.getContext('2d', { alpha: false });
     ctx.drawImage(page.bitmap, 0, 0);
-    if (preview) paint(ctx, marks);
-  }, [page, marks, preview, canvas]);
+    if (preview) paint(ctx, marks.filter(m => enabled.has(m.label)));
+  }, [page, marks, enabled, preview, canvas]);
 
   function point(e) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -68,7 +68,7 @@ export default function Page({ page, marks, mode, zoom, selected, select, update
       onPointerCancel={cancel} onLostPointerCapture={cancel}>
       {marks.filter(m => m.id !== draft?.id).map(m => m.rects.map((rect, i) =>
         <div key={m.id + '-' + i} data-mark={m.id}
-          className={'mask' + (m.id === selected ? ' selected' : '') + (m.box ? ' movable' : '')}
+          className={'mask' + (enabled.has(m.label) ? '' : ' excluded') + (m.id === selected ? ' selected' : '') + (m.box ? ' movable' : '')}
           style={{ ...style(rect, page), '--tone': colors(m.label) }}>
           {m.id === selected && i === 0 && m.box && ['nw','ne','se','sw'].map(corner =>
             <i key={corner} className={corner} data-corner={corner} />)}

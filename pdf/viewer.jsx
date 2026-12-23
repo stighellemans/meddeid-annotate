@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Eye, FilePlus2,
-  FileText, FolderOpen, LockKeyhole, Minus, Plus, Redo2, ScanLine, Search, ShieldCheck,
+  FileText, FolderOpen, LockKeyhole, Minus, Plus, Redo2, ScanLine, Search, Settings, ShieldCheck,
   SquareDashed, TextCursor, Trash2, Undo2, X,
 } from 'lucide-react';
 import Page from './Page.jsx';
+import RedactionSettings from './RedactionSettings.jsx';
 import LabelPicker from './LabelPicker.jsx';
 import { shortcutLabel } from './shortcuts.js';
 import { createSession, renderPage, download, snapshot } from './session.js';
@@ -19,7 +20,8 @@ const defaultLabel = 'Name:Patient';
 let counter = 0;
 const identify = mark => ({ ...mark, id: String(++counter) });
 function sampleMarks(page) {
-  return [['Marit Proefveld', defaultLabel], ['DEMO-58429', 'ID:Patient'], ['14/08/1972', 'Age_Birthdate']]
+  return [['Marit Proefveld', defaultLabel], ['DEMO-58429', 'ID:Patient'], ['14/08/1972', 'Age_Birthdate'],
+    ['11/03/2026', 'Date'], ['Robin Testaert', 'Name:Caregiver'], ['Zorgcentrum Linden', 'Organization:Healthcare']]
     .flatMap(([term, label]) => search(page, term).map(rects =>
       identify({ page: 0, label, rects, source: 'Voorbeeld' })));
 }
@@ -33,6 +35,8 @@ export function PdfViewer({ detector }) {
   const [demo, setDemo] = useState(false), [zoom, setZoom] = useState(100);
   const [mode, setMode] = useState('box'), [label, setLabel] = useState(defaultLabel);
   const [marks, setMarks] = useState([]), [selected, select] = useState(null);
+  const [enabled, setEnabled] = useState(() => new Set(labels));
+  const [settings, setSettings] = useState(false);
   const [reviews, setReviews] = useState([]), [query, setQuery] = useState('');
   const [busy, setBusy] = useState(''), [message, setMessage] = useState('');
   const [past, setPast] = useState([]), [future, setFuture] = useState([]);
@@ -40,6 +44,8 @@ export function PdfViewer({ detector }) {
   const visible = marks.filter(m => m.page === current);
   const selectedIndex = visible.findIndex(m => m.id === selected);
   const activeLabel = visible[selectedIndex]?.label ?? label;
+  const masked = marks.some(m => enabled.has(m.label));
+  const skipped = visible.filter(m => !enabled.has(m.label));
   const checked = reviews.filter(Boolean).length;
   const text = !!page?.glyphs.length;
 
@@ -57,7 +63,7 @@ export function PdfViewer({ detector }) {
     setMode('box'); setZoom(100); setLabel(defaultLabel); setDemo(false);
   }
   async function openFile(input) {
-    if (busy) return;
+    if (busy || settings) return;
     if (page && !demo && !confirm('Huidige PDF sluiten? Alle tijdelijke markeringen verdwijnen.')) return;
     close();
     const next = createSession();
@@ -85,6 +91,17 @@ export function PdfViewer({ detector }) {
       scroller.current.scrollTo(0, 0);
     } catch { setMessage('Pagina kon niet geladen worden. Export blijft geblokkeerd.'); }
     finally { setBusy(''); }
+  }
+
+  function applyTypes(next) {
+    const affected = new Set(marks
+      .filter(m => enabled.has(m.label) !== next.has(m.label))
+      .map(m => m.page));
+    setEnabled(next);
+    setSettings(false);
+    setReviews(old => old.map((review, i) => affected.has(i) ? null : review));
+    setMessage(reviews.some((r, i) => r && affected.has(i))
+      ? 'De afscherming is gewijzigd. Controleer de betrokken pagina’s opnieuw.' : '');
   }
 
   function apply(next) {
@@ -119,7 +136,7 @@ export function PdfViewer({ detector }) {
     edit([...marks, next]); select(next.id);
   }
   function merge(hits) {
-    const key = m => JSON.stringify([m.page, m.rects]);
+    const key = m => JSON.stringify([m.page, m.label, m.rects]);
     const seen = new Set(marks.map(key));
     const extra = [];
     for (const hit of hits) {
@@ -162,13 +179,13 @@ export function PdfViewer({ detector }) {
       const next = reviews.slice();
       next[current] = { w: page.w, h: page.h, blob };
       setReviews(next);
-      setMessage(next.every(Boolean) ? 'Alle pagina’s zijn gecontroleerd. Je kunt de PDF downloaden.' :
+      setMessage(next.every(Boolean) ? (masked ? 'Alle pagina’s zijn gecontroleerd. Je kunt de PDF downloaden.' : '') :
         'Pagina gecontroleerd. Ga door naar de volgende openstaande pagina.');
     } catch { setMessage('Pagina kon niet worden vastgelegd. Probeer opnieuw.'); }
     finally { setBusy(''); }
   }
   async function save() {
-    if (!marks.length || !reviews.every(Boolean)) return;
+    if (!masked || !reviews.every(Boolean)) return;
     setBusy('PDF samenstellen…');
     try {
       download(await session.current.run('export', reviews));
@@ -179,7 +196,7 @@ export function PdfViewer({ detector }) {
 
   useEffect(() => {
     function key(e) {
-      if (busy || preview || !page || e.defaultPrevented || e.isComposing ||
+      if (busy || settings || preview || !page || e.defaultPrevented || e.isComposing ||
           e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -220,9 +237,14 @@ export function PdfViewer({ detector }) {
         <span className="product">PDF-viewer</span>
         <span className="spacer" />
         <small className="local"><LockKeyhole /> Tijdelijke sessie</small>
+        <button className={'settings-button' + (enabled.size < labels.length ? ' limited' : '')}
+          aria-label="Instellingen voor afscherming" title="Instellingen voor afscherming"
+          aria-haspopup="dialog" onClick={() => setSettings(true)}>
+          <Settings /> <span>Afschermen</span> {enabled.size}/{labels.length}
+        </button>
         <button onClick={() => file.current.click()}><FolderOpen /> PDF openen</button>
-        {page && <button className="primary" onClick={save} disabled={!marks.length || checked !== count}
-          title="Controleer alle pagina’s en plaats minstens één markering"><Download /> Download PDF</button>}
+        {page && <button className="primary" onClick={save} disabled={!masked || checked !== count}
+          title="Controleer alle pagina’s en scherm minstens één markering af"><Download /> Download PDF</button>}
       </header>
       {!page ? <div className="empty">
         <FilePlus2 /><h1>Open een PDF voor controle</h1>
@@ -259,7 +281,7 @@ export function PdfViewer({ detector }) {
           <div className="scroll" ref={scroller}>
             <div className="width">
               <Page key={current + mode} {...{page, mode, zoom, selected, select, update, add, canvas}}
-                marks={visible} colors={color} />
+                marks={visible} enabled={enabled} colors={color} />
             </div>
           </div>
         </section>
@@ -276,6 +298,10 @@ export function PdfViewer({ detector }) {
           </div>
           <div className="panel">
             {!text && <p className="warning">Geen tekstlaag gevonden. Controleer deze pagina visueel en teken vakken op de scan.</p>}
+            {preview && skipped.length > 0 && <p className="warning">
+              Overgeslagen op deze pagina · {[...new Set(skipped.map(m => names[m.label]))].join(', ')}.
+              Controleer of dit zichtbaar mag blijven.
+            </p>}
             {preview ? <div className="check">
               <ShieldCheck /><h2>Controleer het resultaat</h2>
               <p>Bekijk de hele pagina, ook kop- en voetteksten, codes, handtekeningen en afbeeldingen.</p>
@@ -287,6 +313,7 @@ export function PdfViewer({ detector }) {
                 'Klik op een woord of sleep over meerdere woorden om ze te markeren.'}</p>
               <LabelPicker label={activeLabel} onChange={chooseLabel}
                 selection={selectedIndex+1} clear={() => select(null)} />
+              {!enabled.has(activeLabel) && <small className="excluded-type">Dit type wordt niet afgeschermd.</small>}
               <form onSubmit={find}>
                 <Search /><input aria-label="Zoekterm" type="text" autoComplete="off" spellCheck={false} value={query}
                   onChange={e => setQuery(e.target.value)} placeholder="Zoek op alle pagina’s" />
@@ -298,7 +325,7 @@ export function PdfViewer({ detector }) {
               {visible.map((m,i) => <div key={m.id} className={'item' + (selected === m.id ? ' active' : '')}>
                 <div className="row">
                   <button className="jump" onClick={() => focus(m)} style={{'--tone': color(m.label)}}>
-                    <i /><span>{names[m.label]}<small>{m.source} · {i+1}</small></span>
+                    <i /><span>{names[m.label]}<small>{m.source} · {i+1}{!enabled.has(m.label) && <b className="excluded-type"> · Overgeslagen</b>}</small></span>
                   </button>
                   <IconButton title={'Markering ' + (i+1) + ' verwijderen'} icon={Trash2} onClick={() => remove(m.id)} />
                 </div>
@@ -313,11 +340,12 @@ export function PdfViewer({ detector }) {
             {preview && !reviews[current] && <button className="primary" onClick={approve}><Check /> Pagina {current+1} gecontroleerd</button>}
             {preview && reviews[current] && nextOpen >= 0 && <button className="primary"
               onClick={() => { setMode('box'); go(nextOpen); }}>Naar pagina {nextOpen+1} <ArrowRight /></button>}
-            {checked === count && marks.length === 0 && <p>Markeer minstens één gegeven voor export.</p>}
+            {checked === count && !masked && <p>Scherm minstens één markering af voor export.</p>}
           </footer>
         </aside>
       </div>}
     </div>
+    {settings && <RedactionSettings enabled={enabled} marks={marks} apply={applyTypes} close={() => setSettings(false)} />}
     {busy && <div className="busy" role="status">{busy}</div>}
   </main>;
 }
