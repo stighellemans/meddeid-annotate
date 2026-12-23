@@ -11,6 +11,12 @@ annotation application's setup, storage, and interaction contract.
 Use `meddeid-curate` to reconcile independent annotation sets and
 `meddeid-subannotate` to add core-PII character segments for evaluation.
 
+## PDF viewer
+
+Choose **PDF** in the workspace or open [the standalone viewer](pdf/README.md)
+at `/pdf/`. Inspect and label pages in memory, then export a flattened PDF
+after reviewing every page. This workflow is separate from JSONL assignments.
+
 ## Interface preview
 
 ![Primary-span annotation interface showing synthetic clinical text with highlighted PII spans](docs/images/interface.jpg)

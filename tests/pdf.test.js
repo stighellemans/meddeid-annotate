@@ -56,3 +56,51 @@ test('export rejects unreviewed pages and builds a new image-only PDF', async ()
   assert.equal(result.getMetaData('info:Title'), undefined);
   result.destroy();
 });
+
+import { convertResponse, proposals } from '../pdf/detection.js';
+
+test('same-origin suggestions validate source, language, offsets and category', () => {
+  const text = '😀 Test';
+  const response = { provenance: { language_profile: { profile_id: 'nl-BE' } },
+    spans: [{ begin: 2, end: 6, label: 'Name:Patient', text: 'Test' }] };
+  const { spans } = convertResponse(text, response);
+  assert.deepEqual(spans, [{start: 3, length: 4, label: 'Name:Patient'}]);
+  assert.throws(() => proposals({text}, spans, []));
+  assert.throws(() => convertResponse('😀 1234', response));
+  assert.throws(() => convertResponse(text, {...response, provenance: {}}));
+});
+
+import mupdf from 'mupdf';
+import { StandardFonts } from 'pdf-lib';
+
+test('proposed masks cover every painted pixel of the demo birthdate and name, in all orientations', async () => {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const phrase = '14/08/1972 Marit Proefveld gjpqç';
+  for (const angle of [0,90,180,270]) {
+    const page = pdf.addPage([340, 140]);
+    page.setCropBox(12, 8, 310, 120);
+    page.setRotation(degrees(angle));
+    page.drawText(phrase, { x: 64, y: 58, size: 12, font });
+  }
+  const doc = open(await pdf.save());
+  for (let i=0; i<4; i++) {
+    const page = readPage(doc, i);
+    const [rects] = search(page, phrase);
+    const image = new mupdf.Image(page.png);
+    const pix = image.toPixmap();
+    const pixels = pix.getPixels();
+    let ink = 0;
+    for (let y=0; y<page.height; y++) {
+      for (let x=0; x<page.width; x++) {
+        if (pixels[y*pix.getStride() + x*pix.getNumberOfComponents()] === 255) continue;
+        ink++;
+        assert.ok(rects.some(([l,t,r,b]) => x>=l && x<r && y>=t && y<b), 'exposed pixel ' + [i,x,y]);
+      }
+    }
+    assert.ok(ink > 200);
+    pix.destroy();
+    image.destroy();
+  }
+  doc.destroy();
+});

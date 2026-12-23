@@ -19,3 +19,6 @@ self.onmessage = async ({ data: { action, arg } }) => {
     self.postMessage({ error: true });
   }
 };
+
+// WASM initialization is asynchronous. Do not lose early messages.
+self.postMessage({ ready: true });

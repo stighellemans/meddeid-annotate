@@ -14,10 +14,12 @@
     "dev:server": "node server/index.js",
     "dev:client": "vite",
     "start": "node server/index.js",
-    "build": "vite build",
+    "build": "vite build && npm run build:pdf",
     "test": "node --test \"tests/**/*.test.js\"",
     "test:browser": "node tests/browser/run.mjs",
-    "taxonomy:sync": "python3 scripts/sync_taxonomy.py"
+    "taxonomy:sync": "python3 scripts/sync_taxonomy.py",
+    "build:pdf": "vite build --config vite.pdf.config.js",
+    "test:pdf": "node tests/browser/pdf.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

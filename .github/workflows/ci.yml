@@ -23,5 +23,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke test
         run: npm run test:browser
+      - name: Review and export a synthetic PDF
+        run: npm run test:pdf
       - name: Build container
         run: docker build -t meddeid-annotate:test .

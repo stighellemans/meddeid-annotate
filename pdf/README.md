@@ -14,3 +14,42 @@ signatures, forms, attachments or OCR layers. Anything visible outside a mask
 remains visible in that new file. This is a review tool, not a guarantee of
 anonymity. Use synthetic fixtures for development and validate locally before
 clinical use.
+
+## Run or embed
+
+Run `npm ci` and `npm run dev:client -- --host 127.0.0.1` from the repository
+root and open `/pdf/`. The standalone screen starts with two synthetic pages,
+including a simulated scan. Open or drop a PDF to replace the example. There
+is no upload, session recovery, OCR or automatic detection by default.
+Closing the file or reloading discards the session. Use an approved download
+location and a browser without data-collecting extensions for sensitive work.
+
+- **Tekst** selects a word on click, or a range by dragging. **Vak** draws
+  a box. Move it or drag a corner. Select a mark to edit its label or delete it.
+  The panel lists the current page. Search marks all text-layer hits throughout
+  the document. Check every page even after a successful search or detection.
+- **Resultaat** displays the actual flattened pixels. Confirm each page.
+  Changing any mark invalidates review on all affected pages. Download requires
+  a complete review and at least one mark. Very large documents may exhaust
+  browser memory since the reviewed images stay in memory until closing.
+
+`npm run build:pdf` produces `dist/pdf/`, including the worker, WASM and
+notices. Serve this folder via HTTP on loopback or HTTPS. `npm run build`
+includes it alongside Annotate. Use `npm test` and, after building and installing
+Playwright Chromium, `npm run test:pdf` for the end-to-end check.
+
+For embedding, include `viewer.css` and import `mount` from `viewer.js` on a
+dedicated page with an empty container (use an ID other than `pdf-viewer`).
+`mount(container, detector)` returns a teardown function. Omit the detector
+for local-only review. A host may supply `{ destination, detect(text) }` where
+`detect` resolves to `{ spans: [{ start, length, label }], warnings: 0 }` with
+UTF-16 offsets, canonical MedDeID labels and a warning count.
+
+For the standalone build only, an operator can add
+`data-meddeid="/approved/deidentify"` to the `pdf-viewer` element in the
+served HTML. This requires a trusted same-origin reverse proxy to a MedDeID
+nl-BE service. Secure the proxy, keep credentials server-side and disable
+body logging. After explicit confirmation the viewer sends the **original
+text of the current page**, including marked content, for suggestions.
+No PDF bytes, filename, images or drawn boxes are sent. Inspect, relabel or
+delete suggestions before confirming the result.

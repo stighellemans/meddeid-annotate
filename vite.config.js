@@ -6,6 +6,8 @@ const clientPort = Number(process.env.VITE_PORT || 5173);
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: { exclude: ['mupdf'] },
+  worker: { format: 'es' },
   server: {
     port: clientPort,
     strictPort: true,

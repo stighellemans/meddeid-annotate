@@ -36,7 +36,7 @@ export function readPage(doc, index, render = true) {
     }
 
     // Build the exact UTF-16 string consumed by the .NET client and the UI.
-    const data = page.toStructuredText('ignore-actualtext,accurate-bboxes,accurate-side-bearings');
+    const data = page.toStructuredText('ignore-actualtext,accurate-bboxes');
     let line = 0;
     try {
       data.walk({
