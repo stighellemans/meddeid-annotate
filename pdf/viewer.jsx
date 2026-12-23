@@ -6,6 +6,8 @@ import {
   SquareDashed, TextCursor, Trash2, Undo2, X,
 } from 'lucide-react';
 import Page from './Page.jsx';
+import LabelPicker from './LabelPicker.jsx';
+import { shortcutLabel } from './shortcuts.js';
 import { createSession, renderPage, download, snapshot } from './session.js';
 import { example } from './demo.js';
 import { search } from './geometry.js';
@@ -25,14 +27,6 @@ function sampleMarks(page) {
 function IconButton({ icon: Icon, title, ...props }) {
   return <button type="button" className="icon" title={title} aria-label={title} {...props}><Icon /></button>;
 }
-function LabelPicker({ label, onChange, title }) {
-  return <div className="picker" style={{ '--tone': color(label) }}>
-    <i /><select value={label} aria-label={title} onChange={e => onChange(e.target.value)}>
-      {Object.keys(names).map(key => <option key={key} value={key}>{names[key]}</option>)}
-    </select>
-  </div>;
-}
-
 export function PdfViewer({ detector }) {
   const session = useRef(null), file = useRef(), canvas = useRef(), scroller = useRef();
   const [page, setPage] = useState(null), [count, setCount] = useState(0);
@@ -44,6 +38,8 @@ export function PdfViewer({ detector }) {
   const [past, setPast] = useState([]), [future, setFuture] = useState([]);
   const current = page?.index, preview = mode === 'preview';
   const visible = marks.filter(m => m.page === current);
+  const selectedIndex = visible.findIndex(m => m.id === selected);
+  const activeLabel = visible[selectedIndex]?.label ?? label;
   const checked = reviews.filter(Boolean).length;
   const text = !!page?.glyphs.length;
 
@@ -112,6 +108,11 @@ export function PdfViewer({ detector }) {
     edit(marks.map(m => m.id === id ? { ...m, ...change } : m));
     select(id);
   }
+  function chooseLabel(next) {
+    if (!next || next === activeLabel) return;
+    if (selected) update(selected, { label: next });
+    else setLabel(next);
+  }
   function remove(id) { edit(marks.filter(m => m.id !== id)); }
   function add(mark) {
     const next = identify({ ...mark, page: current, label, source: mark.box ? 'Vak' : 'Tekst' });
@@ -134,7 +135,7 @@ export function PdfViewer({ detector }) {
     setBusy('Tekst doorzoeken…');
     try {
       const hits = await session.current.run('search', query);
-      const added = merge(hits.map(hit => ({ ...hit, label, source: 'Zoeken' })));
+      const added = merge(hits.map(hit => ({ ...hit, label: activeLabel, source: 'Zoeken' })));
       setMessage(hits.length ? hits.length + ' gevonden, ' + added +
         ' toegevoegd. Controleer ook scans.' : 'Geen treffers in de tekstlaag. Controleer ook afbeeldingen.');
       setQuery('');
@@ -178,14 +179,24 @@ export function PdfViewer({ detector }) {
 
   useEffect(() => {
     function key(e) {
-      if (busy || preview || !page || /INPUT|SELECT/.test(e.target.tagName)) return;
+      if (busy || preview || !page || e.defaultPrevented || e.isComposing ||
+          e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey && future.length) redo();
         if (!e.shiftKey && past.length) undo();
       }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (e.key === 'Escape') select(null);
-      if (selected && !preview && ['Backspace','Delete'].includes(e.key)) remove(selected);
+      if (selected && ['Backspace','Delete'].includes(e.key)) {
+        e.preventDefault();
+        remove(selected);
+      }
+      const next = shortcutLabel(activeLabel, e.key);
+      if (next) {
+        e.preventDefault();
+        chooseLabel(next);
+      }
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -274,7 +285,8 @@ export function PdfViewer({ detector }) {
               <h2>Annoteren</h2>
               <p>{mode === 'box' ? 'Sleep een vak over wat je wilt afschermen. Versleep het vak of een hoek om het aan te passen.' :
                 'Klik op een woord of sleep over meerdere woorden om ze te markeren.'}</p>
-              <LabelPicker title="Categorie voor nieuwe markeringen" label={label} onChange={setLabel} />
+              <LabelPicker label={activeLabel} onChange={chooseLabel}
+                selection={selectedIndex+1} clear={() => select(null)} />
               <form onSubmit={find}>
                 <Search /><input aria-label="Zoekterm" type="text" autoComplete="off" spellCheck={false} value={query}
                   onChange={e => setQuery(e.target.value)} placeholder="Zoek op alle pagina’s" />
@@ -290,7 +302,6 @@ export function PdfViewer({ detector }) {
                   </button>
                   <IconButton title={'Markering ' + (i+1) + ' verwijderen'} icon={Trash2} onClick={() => remove(m.id)} />
                 </div>
-                {selected === m.id && <LabelPicker title="Categorie wijzigen" label={m.label} onChange={value => update(m.id, { label: value })} />}
               </div>)}
             </>}
           </div>

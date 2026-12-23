@@ -28,6 +28,11 @@ location and a browser without data-collecting extensions for sensitive work.
   a box. Move it or drag a corner. Select a mark to edit its label or delete it.
   The panel lists the current page. Search marks all text-layer hits throughout
   the document. Check every page even after a successful search or detection.
+- Press the same keys as in Annotate to change a selected mark or choose
+  the type for the next mark when nothing is selected. **Esc** clears selection.
+  For example, **N** then **Z** labels a caregiver name. A category keeps a
+  compatible subtype or selects its first valid subtype. Expand **Sneltoetsen**
+  for clickable keys. The bindings come from `config/label-shortcuts.json`.
 - **Resultaat** displays the actual flattened pixels. Confirm each page.
   Changing any mark invalidates review on all affected pages. Download requires
   a complete review and at least one mark. Very large documents may exhaust

@@ -95,7 +95,7 @@ body { margin: 0 }
 .listTitle { margin: 24px 0 6px; border-top: 1px solid var(--line); padding-top: 19px }
 .listTitle span { font-size: 12px; padding: 1px 7px; border-radius: 8px; background: #ebf1f3 }
 .item { padding: 0 7px; margin: 0 -7px; border-radius: 8px }
-.item.active { background: #edf4f5; padding-bottom: 10px }
+.item.active { background: #edf4f5 }
 .item .icon { color: var(--subtle) }
 .item .icon:hover:enabled { color: #b13725 }
 .viewer .jump { flex: 1; border: none; text-align: left; justify-content: start; gap: 11px; background: transparent; padding: 10px 3px; white-space: normal }
@@ -135,3 +135,22 @@ body { margin: 0 }
   .tools { padding: 5px; column-gap: 12px }
 }
 @media print { .viewer { display: none } }
+
+.label-controls > .row { font-size: 13px; justify-content: space-between; min-height: 24px; margin-bottom: 5px }
+.viewer kbd {
+  font: 600 11px/17px ui-monospace, monospace; color: var(--subtle);
+  background: white; border: 1px solid #d5dfe3; border-bottom-width: 2px;
+  min-width: 19px; text-align: center; padding-inline: 3px; border-radius: 4px;
+}
+.viewer .clear-selection { font-size: 12px; color: var(--accent); padding: 0; border: none }
+.shortcuts summary {
+  display: flex; align-items: center; gap: 6px; cursor: pointer; margin-top: 9px;
+  color: var(--subtle); font-size: 12px;
+}
+.shortcuts summary::-webkit-details-marker { display: none }
+.shortcuts summary::after { content: '⌄'; margin-left: auto }
+.shortcuts[open] summary::after { transform: rotate(180deg) }
+.key-grid { display: grid; grid-template-columns: .92fr .98fr 1.1fr; gap: 4px; margin-top: 7px }
+.key-grid + .key-grid { display: flex; border-top: 1px solid var(--line); padding-top: 7px; flex-wrap: wrap }
+.viewer .key-grid button { justify-content: flex-start; font-size: 11px; gap: 4px; padding: 4px; flex: auto }
+.key-grid button[aria-pressed=true] { color: var(--accent); background: var(--mint); border-color: #7ab9a8 }
